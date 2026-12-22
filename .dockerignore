@@ -1,0 +1,10 @@
+/vendor
+/node_modules
+/.git
+/.env
+/.env.example
+/.idea
+/.vscode
+/storage/*.key
+npm-debug.log
+yarn-error.log
