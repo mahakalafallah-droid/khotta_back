@@ -13,6 +13,11 @@ class BookController extends Controller
     // الـ Pagination الحقيقي للكتب في الكتالوج
     public function index(Request $request)
     {
+        // إذا كانت قاعدة البيانات فارغة تماماً، نقوم بتشغيل الـ Seeder فوراً وتلقائياً!
+        if (Book::count() === 0) {
+            \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
+        }
+
         return $this->filtered(Book::visible(), $request);
     }
 
