@@ -9,8 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['admin', 'manager', 'librarian', 'user', 'child'])->default('user')->after('email');
+            $table->string('role', 20)->default('member')->after('email');
             $table->string('role_title')->default('قارئ / عضو 📖')->after('role');
+            
             $table->decimal('balance', 10, 2)->default(250.00)->after('role_title');
             $table->string('avatar')->nullable()->after('balance');
         });
