@@ -76,6 +76,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/books', [BookController::class, 'store']);
         // Route::put('/books/{book}', [BookController::class, 'update']);
         Route::match(['put', 'post'], '/books/{book}', [BookController::class, 'update']);
+        Route::post('/profile/update', [UserController::class, 'updateProfile']);
         Route::delete('/books/{book}', [BookController::class, 'destroy']);
         Route::post('/books/generate-description', [BookAiController::class, 'describeFromCover']);
 

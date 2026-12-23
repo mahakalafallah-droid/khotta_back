@@ -88,14 +88,16 @@ class BookController extends Controller
             'author_name'   => 'nullable|string|max:150',
             'stock'         => 'nullable|integer|min:0',
             'summary'       => 'nullable|string',
-            'cover'         => 'nullable|string',
-            'cover_file'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'cover'         => 'nullable',
+            'cover_file'    => 'nullable',
         ]);
 
-        // تحويل الغلاف إلى Base64 ليحفظ دائماً بقاعدة البيانات ولا يمسح عند التحديث
-        if ($request->hasFile('cover_file')) {
-            $file = $request->file('cover_file');
+        // دعم استقبال الملف سواء أُرسل باسم cover_file أو cover
+        $file = $request->file('cover_file') ?? $request->file('cover');
+        if ($file && $file->isValid()) {
             $data['cover'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+        } elseif (is_string($request->input('cover')) && !empty($request->input('cover'))) {
+            $data['cover'] = $request->input('cover');
         }
 
         if (empty($data['category_id'])) {
@@ -124,15 +126,15 @@ class BookController extends Controller
             'author_name'   => 'nullable|string|max:150',
             'stock'         => 'nullable|integer|min:0',
             'summary'       => 'nullable|string',
-            'cover'         => 'nullable|string',
-            'cover_file'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'cover'         => 'nullable',
+            'cover_file'    => 'nullable',
         ]);
 
-        // استقبال وتحديث غلاف الكتاب سواء أرسل كملف أو رابط
-        if ($request->hasFile('cover_file')) {
-            $file = $request->file('cover_file');
+        // فحص وتحديث صورة الغلاف من الملف المرفوع وتحويلها لقاعدة البيانات
+        $file = $request->file('cover_file') ?? $request->file('cover');
+        if ($file && $file->isValid()) {
             $data['cover'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
-        } elseif ($request->filled('cover')) {
+        } elseif (is_string($request->input('cover')) && !empty($request->input('cover'))) {
             $data['cover'] = $request->input('cover');
         }
 
