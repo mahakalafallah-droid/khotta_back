@@ -92,3 +92,27 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/profile/update', [UserController::class, 'updateProfile']);
 });
 });
+
+
+
+use Illuminate\Support\Facades\Artisan;
+
+// رابط سحري لإنشاء الجداول وزرع كافة الكتب والمستخدمين بنقرة واحدة
+Route::get('/seed-db', function () {
+    try {
+        Artisan::call('migrate:fresh', [
+            '--force' => true,
+            '--seed' => true,
+        ]);
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم إنشاء الجداول وزرع كافة الكتب والبيانات بنجاح! 🎉',
+            'output' => Artisan::output(),
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage(),
+        ], 500);
+    }
+});
