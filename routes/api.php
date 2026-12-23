@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\WishlistController;
 use App\Http\Middleware\CheckRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Artisan;
 
 // عامة (بدون تسجيل دخول)
 Route::post('/register', [AuthController::class, 'register']);
@@ -83,6 +84,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('books', BookController::class)->only(['store', 'update', 'destroy']);
     Route::get('/admin/books', [BookController::class, 'manage']);
     Route::get('/admin/stats', [UserController::class, 'stats']);
+       Route::get('/run-seed', function () {
+    Artisan::call('db:seed', ['--force' => true]);
+    return 'تم ملء قاعدة البيانات بالكتب والمستخدمين بنجاح! 🎉';
+});
     Route::get('/admin/users', [UserController::class, 'index']);
     Route::post('/profile/update', [UserController::class, 'updateProfile']);
 });
