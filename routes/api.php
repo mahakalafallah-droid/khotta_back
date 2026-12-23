@@ -14,7 +14,7 @@ use App\Http\Controllers\Api\WishlistController;
 use App\Http\Middleware\CheckRole;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Artisan;
+// use Illuminate\Support\Facades\Artisan;
 
 // عامة (بدون تسجيل دخول)
 Route::post('/register', [AuthController::class, 'register']);
