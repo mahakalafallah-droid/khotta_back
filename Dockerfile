@@ -32,7 +32,7 @@ WORKDIR /var/www/html
 COPY . .
 
 # 5. تثبيت حزم الـ Composer المتوافقة تماماً مع PHP 8.3
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 
 # 6. ضبط صلاحيات مجلدات الكاش والتخزين للارافيل
 RUN chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
