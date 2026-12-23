@@ -14,10 +14,12 @@ chmod -R 777 /var/www/html/storage /var/www/html/bootstrap/cache
 # إنشاء رابط التخزين
 php artisan storage:link || true
 
+
 # تشغيل المهاجرات وزرع البيانات
 echo "Running migrations and seeders..."
 php artisan migrate --force || true
 php artisan db:seed --force || true
+
 
 # مسح وتحسين الكاش
 php artisan config:clear || true
