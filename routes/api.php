@@ -74,7 +74,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // للمدير وأمين المكتبة
     Route::middleware(CheckRole::class . ':librarian,manager,admin')->group(function () {
         Route::post('/books', [BookController::class, 'store']);
-        Route::put('/books/{book}', [BookController::class, 'update']);
+        // Route::put('/books/{book}', [BookController::class, 'update']);
+        Route::match(['put', 'post'], '/books/{book}', [BookController::class, 'update']);
         Route::delete('/books/{book}', [BookController::class, 'destroy']);
         Route::post('/books/generate-description', [BookAiController::class, 'describeFromCover']);
 

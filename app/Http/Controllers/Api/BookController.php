@@ -10,10 +10,8 @@ use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    // الـ Pagination الحقيقي للكتب في الكتالوج
     public function index(Request $request)
     {
-        // إذا كانت قاعدة البيانات فارغة تماماً، نقوم بتشغيل الـ Seeder فوراً وتلقائياً!
         if (Book::count() === 0) {
             \Illuminate\Support\Facades\Artisan::call('db:seed', ['--force' => true]);
         }
@@ -21,7 +19,6 @@ class BookController extends Controller
         return $this->filtered(Book::visible(), $request);
     }
 
-    // جدول الكتب للمدير
     public function manage(Request $request)
     {
         return $this->filtered(Book::query(), $request);
@@ -29,12 +26,10 @@ class BookController extends Controller
 
     private function filtered($query, Request $request)
     {
-        // فلترة قسم الأطفال
         if ($request->boolean('kids')) {
             $query->kidsOnly();
         }
 
-        // البحث بالعنوان أو المؤلف
         if ($search = $request->query('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
@@ -42,14 +37,12 @@ class BookController extends Controller
             });
         }
 
-        // قراءة قيمة التصنيف سواء أرسلها الفرونت باسم: category_id أو category أو category_slug أو cat
         $cat = $request->query('category_id') 
             ?? $request->query('category') 
             ?? $request->query('category_slug') 
             ?? $request->query('cat');
 
         if (!empty($cat) && $cat !== 'all') {
-            // دعم فلترة كتب الأطفال إذا تم اختيار قسم الأطفال كـ slug
             if ($cat === 'kids') {
                 $query->where(function ($q) {
                     $q->where('is_kids', true)
@@ -58,11 +51,9 @@ class BookController extends Controller
                 });
             } else {
                 $query->where(function ($q) use ($cat) {
-                    // إذا كان رقم ID (متوافق مع PostgreSQL)
                     if (is_numeric($cat)) {
                         $q->where('category_id', (int) $cat);
                     } else {
-                        // إذا كان نص Slug أو اسم التصنيف بالعربية
                         $q->whereHas('category', function ($sub) use ($cat) {
                             $sub->where('slug', $cat)
                                 ->orWhere('name', $cat);
@@ -72,7 +63,6 @@ class BookController extends Controller
             }
         }
 
-        // 8 كتب لكل صفحة افتراضياً من قاعدة البيانات
         $perPage = $request->integer('per_page', 8);
         return response()->json($query->with(['category', 'author'])->latest()->paginate($perPage));
     }
@@ -98,12 +88,14 @@ class BookController extends Controller
             'author_name'   => 'nullable|string|max:150',
             'stock'         => 'nullable|integer|min:0',
             'summary'       => 'nullable|string',
+            'cover'         => 'nullable|string',
             'cover_file'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
+        // تحويل الغلاف إلى Base64 ليحفظ دائماً بقاعدة البيانات ولا يمسح عند التحديث
         if ($request->hasFile('cover_file')) {
-            $path = $request->file('cover_file')->store('covers', 'public');
-            $data['cover'] = asset('storage/' . $path);
+            $file = $request->file('cover_file');
+            $data['cover'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
         }
 
         if (empty($data['category_id'])) {
@@ -132,10 +124,20 @@ class BookController extends Controller
             'author_name'   => 'nullable|string|max:150',
             'stock'         => 'nullable|integer|min:0',
             'summary'       => 'nullable|string',
+            'cover'         => 'nullable|string',
+            'cover_file'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
+        // استقبال وتحديث غلاف الكتاب سواء أرسل كملف أو رابط
+        if ($request->hasFile('cover_file')) {
+            $file = $request->file('cover_file');
+            $data['cover'] = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+        } elseif ($request->filled('cover')) {
+            $data['cover'] = $request->input('cover');
+        }
+
         if (!empty($data['category_id'])) {
-            // المعرف موجود وجاهز
+            // المعرف جاهز
         } elseif (!empty($data['category_name'])) {
             $category = Category::where('name', $data['category_name'])
                 ->orWhere('slug', $data['category_name'])
@@ -148,7 +150,7 @@ class BookController extends Controller
             $data['author_id'] = $author->id;
         }
 
-        unset($data['category_name'], $data['author_name']);
+        unset($data['category_name'], $data['author_name'], $data['cover_file']);
 
         $book->update($data);
         return response()->json($book->fresh(['category', 'author']));
@@ -156,7 +158,6 @@ class BookController extends Controller
 
     public function destroy(Book $book)
     {
-        // حذف الارتباطات السابقة للكتاب ليتم حذفه بنجاح
         $book->borrowings()->delete();
         $book->orderItems()->delete();
         $book->reviews()->delete();

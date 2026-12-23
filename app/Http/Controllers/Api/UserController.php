@@ -112,7 +112,8 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name'         => 'sometimes|string|max:100',
-            'avatar_file'  => 'nullable|image|max:3072',
+            'avatar'       => 'nullable|string',
+            'avatar_file'  => 'nullable|image|max:4096',
             'old_password' => 'nullable|string',
             'password'     => 'nullable|min:8|confirmed',
             'add_balance'  => 'nullable|numeric|min:1',
@@ -122,9 +123,12 @@ class UserController extends Controller
             $user->increment('balance', $validated['add_balance']);
         }
 
+        // حفظ الصورة كـ Base64 لتبقى محفوظة داخل قاعدة البيانات دائماً
         if ($request->hasFile('avatar_file')) {
-            $path = $request->file('avatar_file')->store('avatars', 'public');
-            $user->avatar = $request->getSchemeAndHttpHost() . '/storage/' . $path;
+            $file = $request->file('avatar_file');
+            $user->avatar = 'data:' . $file->getMimeType() . ';base64,' . base64_encode(file_get_contents($file->getRealPath()));
+        } elseif ($request->filled('avatar')) {
+            $user->avatar = $request->input('avatar');
         }
 
         if (!empty($validated['password'])) {
