@@ -33,19 +33,36 @@ class BorrowingController extends Controller
             $book = Book::lockForUpdate()->findOrFail($validated['book_id']);
 
             abort_if($book->hidden, 404, 'الكتاب غير متاح');
-            abort_if($book->stock < 1, 422, 'الكتاب غير متوفر حالياً للاستعارة');
+            abort_if($book->stock < 1, 422, 'الكتاب غير متوفر حالياً في المخزن');
 
-            // هنا مكان منع الاستعارة المكررة النشطة
-            $alreadyBorrowed = Borrowing::query()
+            // 1. الشرط الأول: منع القارئ من استعارة أكثر من كتاب واحد في نفس الوقت
+            $userActiveBorrowingsCount = Borrowing::query()
                 ->where('user_id', $request->user()->id)
+                ->where('status', 'active')
+                ->count();
+
+            abort_if(
+                $userActiveBorrowingsCount >= 1, 
+                422, 
+                'لا يحق لك استعارة أكثر من كتاب واحد في الوقت ذاته. يرجى إرجاع كتابك المستعار حالياً لتتمكن من استعارة كتاب جديد.'
+            );
+
+            // 2. الشرط الثاني: فحص إذا كان هناك 3 أشخاص مستعيرين لنفس هذا الكتاب حالياً
+            $currentActiveBorrowersForThisBook = Borrowing::query()
                 ->where('book_id', $book->id)
                 ->where('status', 'active')
-                ->exists();
+                ->count();
 
-            abort_if($alreadyBorrowed, 422, 'لديك استعارة فعالة لهذا الكتاب بالفعل');
+            abort_if(
+                $currentActiveBorrowersForThisBook >= 3, 
+                422, 
+                'عذراً، استنفد هذا الكتاب الحد الأقصى للإعارة المتزامنة (3 من أصل 3 نسخ مستعارة حالياً). يمكنك شراؤه أو الانتظار حتى يُرجعه أحد القراء.'
+            );
 
+            // خصم نسخة من المخزون
             $book->decrement('stock');
 
+            // إنشاء سجل الاستعارة لمدة 14 يوماً
             return Borrowing::create([
                 'user_id'     => $request->user()->id,
                 'book_id'     => $book->id,
